@@ -1,183 +1,216 @@
-# free5GC compose
+# Cloud-Native 5G Core Network
 
-This repository is a docker compose version of [free5GC](https://github.com/free5gc/free5gc) for stage 3. It's inspired by [free5gc-docker-compose](https://github.com/calee0219/free5gc-docker-compose) and also reference to [docker-free5gc](https://github.com/abousselmi/docker-free5gc).
+## Project Overview
 
-You can setup your own config in [config](./config) folder and [docker-compose.yaml](docker-compose.yaml)
+This project focuses on deploying and managing a **Cloud-Native 5G Core Network** using open-source technologies, virtualization, containerization, and automation.
 
-## Prerequisites
+The project uses [Free5GC](https://github.com/free5gc/free5gc), an open-source 5G Core Network implementation, and explores different deployment approaches to simplify installation and manage 5G Core Network Functions.
 
-- [GTP5G kernel module](https://github.com/free5gc/gtp5g): needed to run the UPF (Currently, UPF only supports GTP5G versions 0.9.5 (use git clone --branch v0.9.5 --depth 1 https://github.com/free5gc/gtp5g.git).)
-- [Docker Engine](https://docs.docker.com/engine/install): needed to run the Free5GC containers
-- [Docker Compose v2](https://docs.docker.com/compose/install): needed to bootstrap the free5GC stack
+Two deployment approaches are included in this repository:
 
-**Note: AVX for MongoDB**: some HW does not support MongoDB releases above`4.4` due to use of the new AVX instructions set. To verify if your CPU is compatible you can check CPU flags by running `grep avx /proc/cpuinfo`. A workaround is suggested [here](https://github.com/free5gc/free5gc-compose/issues/30#issuecomment-897627049).
+1. Automated installation using Bash scripting.
+2. Containerized deployment using Docker and Docker Compose.
 
-## Start free5gc
+## Project Architecture
 
-Because we need to create tunnel interface, we need to use privileged container with root permission.
+The project is designed around the following technologies and components:
 
-### Pull docker images from Docker Hub
+- **Proxmox:** Virtualization and infrastructure management.
+- **OpenStack:** Private cloud infrastructure and compute resources.
+- **Ubuntu:** Operating system for deployment environments.
+- **Docker:** Containerization of 5G Core Network Functions.
+- **Docker Compose:** Orchestration and management of multiple containers.
+- **Free5GC:** Open-source 5G Core Network implementation.
 
-```bash
-docker compose pull
+## Repository Structure
+
+The repository contains two main deployment approaches:
+
+```text
+Cloud-Native-5G-Core-Network/
+│
+├── Installation/
+│   ├── free5gc.sh
+│   └── README.md
+│
+├── Docker-Compose/
+│   ├── docker-compose.yaml
+│   ├── docker-compose-build.yaml
+│   ├── config/
+│   ├── base/
+│   ├── cert/
+│   └── README.md
+│
+└── README.md
 ```
 
-By default, Compose pulls the release and additional-image tags declared in
-`docker-compose.yaml`. You can verify or deploy another published release
-without editing the Compose file:
+*Note: The directory structure above is a suggested organization. Adjust it to match the actual files in your repository.*
+
+---
+
+## 1. Automated Free5GC Installation
+
+This approach uses a Bash installation script to automate the installation of Free5GC and its required dependencies.
+
+### Features
+
+- Automated installation process.
+- Installation of required dependencies.
+- Reduced manual configuration.
+- Simplified deployment on Linux environments.
+
+### Requirements
+
+- Ubuntu/Linux operating system.
+- Bash shell.
+- Internet connection.
+- Sudo privileges.
+
+### Installation Steps
+
+**Step 1: Clone the repository**
 
 ```bash
-FREE5GC_IMAGE_TAG=v4.3.0 \
-FREE5GC_ADDITIONAL_IMAGE_TAG=v4.3.0 \
-docker compose pull
+git clone https://github.com/ahmedkhaledxz/Cloud-Native-5G-Core-Network.git
 ```
 
-### [Optional] Build docker images from local sources
+**Step 2: Navigate to the installation directory**
 
 ```bash
-# Clone the project
-git clone https://github.com/free5gc/free5gc-compose.git
-cd free5gc-compose
+cd Cloud-Native-5G-Core-Network/Installation
+```
 
-# clone free5gc sources
-cd base
-git clone --recursive -j `nproc` https://github.com/free5gc/free5gc.git
-cd ..
+**Step 3: Give execution permissions**
 
-# Build the images
-make all
+```bash
+sudo chmod +x free5gc.sh
+```
+
+**Step 4: Run the installation script**
+
+```bash
+sudo bash free5gc.sh
+```
+
+---
+
+## 2. Free5GC Deployment Using Docker Compose
+
+The second approach uses Docker and Docker Compose to deploy Free5GC as a collection of independent containerized Network Functions.
+
+Instead of installing and managing each component manually, Docker Compose defines and manages the services through YAML configuration files.
+
+### Network Functions
+
+The deployment includes different 5G Core Network Functions, such as:
+
+| Network Function | Description |
+|---|---|
+| AMF | Access and Mobility Management Function |
+| SMF | Session Management Function |
+| UPF | User Plane Function |
+| NRF | Network Repository Function |
+| AUSF | Authentication Server Function |
+| UDM | Unified Data Management |
+| UDR | Unified Data Repository |
+| PCF | Policy Control Function |
+| NSSF | Network Slice Selection Function |
+
+### Requirements
+
+- Linux operating system.
+- Docker Engine.
+- Docker Compose V2.
+- Internet connection.
+- Required kernel modules and network configuration for UPF operation.
+
+### Deployment Steps
+
+**Step 1: Clone the repository**
+
+```bash
+git clone https://github.com/ahmedkhaledxz/Cloud-Native-5G-Core-Network.git
+```
+
+**Step 2: Navigate to the Docker Compose directory**
+
+```bash
+cd Cloud-Native-5G-Core-Network/Docker-Compose
+```
+
+**Step 3: Build the Docker images**
+
+```bash
 docker compose -f docker-compose-build.yaml build
-
-# Alternatively you can build specific NF image e.g.:
-make amf
-docker compose -f docker-compose-build.yaml build free5gc-amf
 ```
 
-Note:
-
-Dangling images may be created during the build process. It is advised to remove them from time to time to free up disk space.
+**Step 4: Start the deployment**
 
 ```bash
-docker rmi $(docker images -f "dangling=true" -q)
+docker compose up -d
 ```
 
-### Run free5GC
-
-You can create free5GC containers based on local images or docker hub images:
+**Step 5: Check running containers**
 
 ```bash
-# use local images
-docker compose -f docker-compose-build.yaml up
-# use images from docker hub
-docker compose up # add -d to run in background mode
+docker compose ps
 ```
 
-Destroy the established container resource after testing:
+**Step 6: View container logs**
 
 ```bash
-# Remove established containers (local images)
-docker compose -f docker-compose-build.yaml rm
-# Remove established containers (remote images)
-docker compose rm
+docker compose logs -f
 ```
 
-## Troubleshooting
-
-Please refer to the [Troubleshooting](./TROUBLESHOOTING.md) for more troubleshooting information.
-
-## Integration with (external) gNB/UE
-
-### UERANSIM Notes
-
-The integration with the [UERANSIM](https://github.com/aligungr/UERANSIM) eNB/UE simulator is documented [here](https://free5gc.org/guide/5-install-ueransim/).
-
-This [issue](https://github.com/free5gc/free5gc-compose/issues/28) provides detailed steps that might be useful.
-
-#### Option 1: Run UE inside gNB container
-
-You can launch a UE using:
-
-```console
-docker exec -it ueransim bash
-root@host:/ueransim# ./nr-ue -c config/uecfg.yaml
-```
-
-#### Option 2: Run UE on a separate container
-
-By default, the provided UERANSIM service on this `docker-compose.yaml` will only act as a gNB. If you want to create a UE you'll need to:
-
-1. Create a subscriber through the WebUI. Follow the steps [here](https://free5gc.org/guide/Webconsole/Create-Subscriber-via-webconsole/#4-open-webconsole)
-1. Copy the `UE ID` field
-1. Change the value of `supi` in `config/uecfg.yaml` to the UE ID that you just copied
-1. Change the `linkIp` in `config/gnbcfg.yaml` to `gnb.free5gc.org` (which is also present in the `gnbSearchList` in `config/uecfg.yaml`) to enable communication between the UE and gNB services
-1. Add an UE service on `docker-compose.yaml` as it follows:
-
-```yaml
-ue:
-  container_name: ue
-  image: free5gc/ueransim:latest
-  command: ./nr-ue -c ./config/uecfg.yaml
-  volumes:
-    - ./config/uecfg.yaml:/ueransim/config/uecfg.yaml
-  cap_add:
-    - NET_ADMIN
-  devices:
-    - "/dev/net/tun"
-  networks:
-    privnet:
-      aliases:
-        - ue.free5gc.org
-  depends_on:
-    - ueransim
-```
-
-5. Run `docker-compose.yaml`
-
-### srsRAN Notes
-
-You can check this [issue](https://github.com/free5gc/free5gc-compose/issues/94) for some sample configuration files of srsRAN + free5GC
-
-## Integration of WebUI with Nginx reverse proxy
-
-Here you can find helpful guidelines on the integration of Nginx reverse proxy to set it in front of the WebUI: https://github.com/free5gc/free5gc-compose/issues/55#issuecomment-1146648600
-
-## ULCL Configuration
-
-To start the core with a I-UPF and PSA-UPF ULCL configuration, use
+**Step 7: Stop the deployment**
 
 ```bash
-docker compose -f docker-compose-ulcl.yaml up
+docker compose down
 ```
 
-> Note: This configuration have been tested using release [free5gc-compose v4.0.0](https://github.com/free5gc/free5gc-compose/tree/v4.0.0)
+*Note: These commands assume the Compose configuration and build file are located in the same directory. Follow the specific configuration instructions if additional profiles, environment variables, or kernel modules are required.*
 
-Check out the used configuration files at `config/ULCL`.
+---
 
-## Prometheous & Grafana
+## 3. Deployment Approaches Comparison
 
-To start the core with Prometheous and Grafana, we need external compose service file to start with our core compose:
+| Feature | Bash Installation | Docker Compose |
+|---|---|---|
+| Deployment | Automated script | Containerized services |
+| Management | Linux environment | Docker containers |
+| Orchestration | Installation script | Docker Compose |
+| Isolation | Depends on environment | Container isolation |
+| Configuration | Installation script and system configuration | YAML and mounted configuration files |
 
-```bash
-docker compose -f docker-compose.yaml -f docker-compose-prometheus.yaml up
-```
+## 4. Technologies Used
 
-Please make sure the metrics secions are enabled in NFs' config, it is disabled in default:
+- Linux / Ubuntu
+- Proxmox
+- OpenStack
+- Docker
+- Docker Compose
+- Bash Scripting
+- Free5GC
+- 5G Core Network Architecture
 
-```yaml
-  # Metrics configuration
-  # If using the same bindingIPv4 as the sbi server, make sure that the ports are different
-  metrics:
-=>  enable: true # (Optional, default false)
-    scheme: http # (Required) the protocol for metrics (http or https, default https)
-    bindingIPv4: amf.free5gc.org # (Required) IP used to bind the metrics endpoint (default 0.0.0.0)
-    port: 9091 # (Optional, default 9091) port used to bind the service
-    tls: # (Optional) the local path of TLS key (Could be the same as the sbi ones)
-      pem: cert/amf.pem # AMF TLS Certificate
-      key: cert/amf.key # AMF TLS Private key
-    namespace: free5gc # (Optional, default free5gc)
-```
+## 5. Future Work
 
-## Reference
+The planned improvements and extensions include:
 
-- https://github.com/open5gs/nextepc/tree/master/docker
-- https://github.com/abousselmi/docker-free5gc
+- Implementing the Radio Access Network (RAN).
+- Integrating EDGE computing.
+- Exploring distributed deployment of 5G Core Network Functions.
+- Improving automation and deployment workflows.
+- Exploring monitoring and observability solutions.
+
+## 6. Author
+
+**Ahmed Khaled**
+
+Junior DevOps Engineer | Cloud Computing | 5G Technologies
+
+GitHub: [@ahmedkhaledxz](https://github.com/ahmedkhaledxz)
+
+---
+
+*This project is part of my journey in exploring cloud-native technologies, DevOps practices, private cloud infrastructure, and next-generation 5G networks.*
