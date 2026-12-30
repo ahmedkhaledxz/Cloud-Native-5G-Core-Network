@@ -44,9 +44,6 @@ Cloud-Native-5G-Core-Network/
 └── README.md
 ```
 
-*Note: The directory structure above is a suggested organization. Adjust it to match the actual files in your repository.*
-
----
 
 ## 1. Automated Free5GC Installation
 
